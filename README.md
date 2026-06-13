@@ -25,7 +25,7 @@ Foxtail runs Firefox inside Docker and joins it to your tailnet as a named node.
 
 **MagicDNS** — the browser resolves `.ts.net` hostnames out of the box. Internal services are reachable by name, not IP.
 
-**Auth keys + 1Password** — the auth key is fetched at runtime from 1Password CLI and injected as an environment variable. It never touches disk or a config file.
+**Auth keys** — the auth key is injected as an environment variable at runtime. You can pass it directly, fetch it from any password manager, or use the built-in 1Password CLI integration. It never touches disk or an image layer.
 
 **Ephemeral nodes** — use an ephemeral auth key and the device disappears from your tailnet automatically when the container stops. No stale devices to clean up.
 
@@ -36,22 +36,42 @@ Foxtail runs Firefox inside Docker and joins it to your tailnet as a named node.
    ```bash
    brew install go-task
    ```
-3. **1Password CLI** installed and configured:
-   ```bash
-   brew install --cask 1password-cli
-   op signin
-   ```
-4. **Tailscale account** with an auth key stored in 1Password
+3. **Tailscale account** with an auth key (generate one at https://login.tailscale.com/admin/settings/keys)
 
 ## Setup
 
-### 1. Store a Tailscale auth key in 1Password
+### 1. Provide a Tailscale auth key
 
-Generate a key at https://login.tailscale.com/admin/settings/keys, then save it in 1Password:
+Generate a key at https://login.tailscale.com/admin/settings/keys, then choose how to supply it:
+
+**Option A — direct (any password manager or shell)**
+
+```bash
+# In your .env file:
+TS_AUTHKEY=tskey-auth-...
+
+# Or inline at runtime:
+TS_AUTHKEY='tskey-auth-...' task start
+
+# Or export from your password manager first, e.g. Bitwarden:
+export TS_AUTHKEY=$(bw get password "Tailscale Foxtail key")
+task start
+```
+
+**Option B — 1Password CLI (automatic fetch)**
+
+Install and sign in to the 1Password CLI, then store the key in 1Password:
+
+```bash
+brew install --cask 1password-cli
+op signin
+```
 
 - **Vault**: `Private` (or set `OP_VAULT`)
 - **Item name**: `Foxtail` (or set `OP_ITEM_NAME`)
-- **Field name**: `auth_key`
+- **Field name**: `auth_key` (or set `OP_FIELD_NAME`)
+
+Leave `TS_AUTHKEY` unset and `start.sh` will fetch it automatically.
 
 Key options to consider:
 - **Reusable** — lets you recreate the container without generating a new key each time
@@ -61,7 +81,7 @@ Key options to consider:
 
 ```bash
 cp .env.example .env
-# Edit .env and set VNC_PW and VNC_VIEW_ONLY_PW
+# Edit .env and set VNC_PW, VNC_VIEW_ONLY_PW, and optionally TS_AUTHKEY
 ```
 
 ### 3. Start
@@ -101,6 +121,12 @@ Run `task` with no arguments to see all available commands.
 
 ```bash
 TAILSCALE_HOSTNAME=my-browser task start
+```
+
+### Pass the auth key directly
+
+```bash
+TS_AUTHKEY='tskey-auth-...' task start
 ```
 
 ### Custom 1Password item
@@ -174,7 +200,7 @@ task tailscale-status
 
 ## Security notes
 
-- The Tailscale auth key is fetched at runtime from 1Password — never stored in a file or image layer
+- The Tailscale auth key is injected at runtime as an environment variable — never stored in an image layer
 - VNC credentials are set via `.env` which is gitignored
 - The container requires `NET_ADMIN` and `NET_RAW` capabilities for Tailscale userspace networking
 - Tailscale state persists in a Docker volume — delete it with `docker volume rm foxtail_tailscale-state` to force re-authentication

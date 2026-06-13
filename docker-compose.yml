@@ -3,7 +3,7 @@ services:
     build: .
     container_name: foxtail
     environment:
-      # This will be injected by start.sh from 1Password
+      # Set directly, via .env, or fetched from 1Password by start.sh
       - TS_AUTHKEY=${TS_AUTHKEY}
       # Optional: Set a custom hostname for this device on your tailnet
       - TAILSCALE_HOSTNAME=${TAILSCALE_HOSTNAME:-foxtail}
